@@ -148,7 +148,8 @@ struct LoopbackConnection: Sendable {
     func finish(sending content: Data) async throws {
         try Task.checkCancellation()
         try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<Void, any Error>) in
                 connection.send(
                     content: content, contentContext: .finalMessage, isComplete: true,
                     completion: .contentProcessed { error in

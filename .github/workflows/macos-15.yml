@@ -38,7 +38,7 @@ jobs:
             TINYCAST_PRODUCT_NAME="$APP_NAME" \
             TINYCAST_BUNDLE_IDENTIFIER=io.github.najamsafar.tinycast-sequoia \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            -quiet build
+            -IDEBuildingContinueBuildingAfterErrors=YES -quiet build
 
       - name: Check the macOS 15 floor
         run: |
@@ -125,4 +125,5 @@ jobs:
         run: |
           xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast \
             -destination "platform=macOS,arch=arm64" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -parallel-testing-enabled NO CODE_SIGN_IDENTITY="-" -quiet
+            -parallel-testing-enabled NO CODE_SIGN_IDENTITY="-" \
+            -IDEBuildingContinueBuildingAfterErrors=YES -quiet
