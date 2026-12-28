@@ -25,7 +25,7 @@ enum BuiltInQuickAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .fixGrammar: return "textformat"
         case .rewrite: return "wand.and.sparkles"
         case .translate: return "translate"
-        case .summarize: return "text.line.3.summary"
+        case .summarize: return "text.alignleft"
         }
     }
 
