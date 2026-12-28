@@ -122,8 +122,25 @@ jobs:
         run: ./Scripts/select-xcode.sh
 
       - name: Run the suites
+        id: suites
+        continue-on-error: true
         run: |
           xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast \
             -destination "platform=macOS,arch=arm64" -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/port.xcresult" \
             -parallel-testing-enabled NO CODE_SIGN_IDENTITY="-" \
             -IDEBuildingContinueBuildingAfterErrors=YES -quiet
+
+      # Upstream never runs its suites on a hosted Mac, so main is the reference: only a test that
+      # passes there and fails here counts against the port.
+      - name: Compare failures with main
+        if: steps.suites.outcome == 'failure'
+        run: |
+          [ -d "$RUNNER_TEMP/port.xcresult" ] || { echo "::error::The port did not build"; exit 1; }
+          git fetch --depth=1 origin main
+          git worktree add "$RUNNER_TEMP/main" FETCH_HEAD
+          (cd "$RUNNER_TEMP/main" && xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast \
+            -destination "platform=macOS,arch=arm64" -derivedDataPath "$RUNNER_TEMP/MainDerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/main.xcresult" \
+            -parallel-testing-enabled NO CODE_SIGN_IDENTITY="-" -quiet) || true
+          ./Scripts/compare-test-results.py "$RUNNER_TEMP/main.xcresult" "$RUNNER_TEMP/port.xcresult"
