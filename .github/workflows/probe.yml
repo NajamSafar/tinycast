@@ -1,0 +1,25 @@
+name: Probe imports
+on:
+  push:
+    branches: [macos-15]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tinycast-macos15
+          run-id: 52284313076
+          github-token: ${{ github.token }}
+      - run: |
+          hdiutil attach -quiet -nobrowse -mountpoint "$RUNNER_TEMP/volume" ./*.dmg
+          python3 Scripts/check-imports.py "$RUNNER_TEMP/volume/Tinycast Sequoia.app" | xcrun swift-demangle || true
+          echo "--- exports"
+          xcrun dyld_info -exports /System/Library/Frameworks/CoreAudio.framework/CoreAudio | grep AudioHardwareError | xcrun swift-demangle || true
