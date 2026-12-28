@@ -92,7 +92,7 @@ final class WeatherCitySearch: NSObject, @MainActor MKLocalSearchCompleterDelega
             failed = true
             return nil
         }
-        let point = item.location.coordinate
+        let point = item.placemark.coordinate
         // The resolved point can name a district instead of the city the user picked.
         return WeatherPlace(
             city: choice.title,

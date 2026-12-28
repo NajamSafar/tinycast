@@ -11,9 +11,13 @@ enum QuickLookPolicy {
         // `.ts` is declared as MPEG-TS video, though it is usually TypeScript.
         if type.conforms(to: .mpeg2TransportStream) || type.conforms(to: .threeDContent) { return false }
         if type.conforms(to: .movie) || type.conforms(to: .audio) {
-            return AVURLAsset.audiovisualContentTypes.contains { type.conforms(to: $0) }
+            return audiovisualTypes.contains { type.conforms(to: $0) }
         }
         return families.contains { type.conforms(to: $0) }
+    }
+
+    private static let audiovisualTypes = AVURLAsset.audiovisualTypes().compactMap {
+        UTType($0.rawValue)
     }
 
     /// A subtype of any of these previews as its parent does.

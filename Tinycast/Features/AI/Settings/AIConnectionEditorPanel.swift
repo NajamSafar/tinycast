@@ -304,7 +304,7 @@ struct AIConnectionEditorPanel: View {
             .frame(height: CGFloat(visibleRows) * Self.modelRowHeight)
             .scrollBounceBehavior(.basedOnSize)
             .id(query)
-            .listRowInsets(.vertical, 0)
+            .modifier(FlushRowInsets())
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Available models")
         }
@@ -551,5 +551,16 @@ struct AIConnectionEditorPanel: View {
             return
         }
         error = onSave(connection, key, requestHeaders, target.isNew)
+    }
+}
+
+/// macOS 15 cannot drop only the vertical insets, so the row keeps its default ones there.
+private struct FlushRowInsets: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.listRowInsets(.vertical, 0)
+        } else {
+            content
+        }
     }
 }
