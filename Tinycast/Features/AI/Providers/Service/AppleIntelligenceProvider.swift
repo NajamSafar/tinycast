@@ -4,13 +4,14 @@ import Foundation
 /// The only provider with nothing to configure, so a first run may select it unasked.
 struct AppleIntelligenceProvider: AIProvider {
     /// The caller's, not a constant: the default filter refuses text the reader already wrote.
-    let guardrails: SystemLanguageModel.Guardrails
+    let transformsReadersText: Bool
 
-    init(guardrails: SystemLanguageModel.Guardrails = .default) {
-        self.guardrails = guardrails
+    init(transformsReadersText: Bool = false) {
+        self.transformsReadersText = transformsReadersText
     }
 
     static func status() -> AppleIntelligenceStatus {
+        guard #available(macOS 26, *) else { return .systemTooOld }
         switch SystemLanguageModel.default.availability {
         case .available: return .available
         case .unavailable(.deviceNotEligible): return .deviceNotEligible
@@ -22,6 +23,11 @@ struct AppleIntelligenceProvider: AIProvider {
 
     func stream(_ request: AIRequest) -> AIProviderStream {
         AIProviderStream { continuation in
+            guard #available(macOS 26, *) else {
+                continuation.finish(
+                    throwing: AIProviderError.unavailable(Self.status().message ?? AppleIntelligence.title))
+                return
+            }
             // Session and stream are born here: `ResponseStream` is `sending` and cannot cross.
             let task = Task.detached {
                 do {
@@ -33,7 +39,9 @@ struct AppleIntelligenceProvider: AIProvider {
                         throw AIProviderError.responseFailed(String(localized: "There was nothing to send."))
                     }
                     let session = LanguageModelSession(
-                        model: SystemLanguageModel(guardrails: guardrails),
+                        model: SystemLanguageModel(
+                            guardrails: transformsReadersText
+                                ? .permissiveContentTransformations : .default),
                         transcript: turn.transcript)
                     let options = GenerationOptions(
                         maximumResponseTokens: min(
@@ -59,6 +67,7 @@ struct AppleIntelligenceProvider: AIProvider {
     }
 
     /// Split the way a session takes it: the newest user turn is the prompt, the rest a transcript.
+    @available(macOS 26, *)
     static func turn(for request: AIRequest) -> (prompt: String?, transcript: Transcript) {
         var entries: [Transcript.Entry] = []
         if let instructions = request.instructions, !instructions.isEmpty {
@@ -89,6 +98,7 @@ struct AppleIntelligenceProvider: AIProvider {
     }
 
     /// Plain sentences: the only detail these carry is a `debugDescription` written for a log.
+    @available(macOS 26, *)
     static func providerError(_ error: LanguageModelSession.GenerationError) -> AIProviderError {
         switch error {
         case .exceededContextWindowSize:

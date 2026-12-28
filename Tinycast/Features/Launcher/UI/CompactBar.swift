@@ -73,12 +73,12 @@ struct CompactBar: View {
     private func glass(geometry: CompactBarGeometry, revealed: Bool) -> some View {
         let capsule = Capsule(style: .continuous)
         // One container, or the buttons could never bead off the capsule they come out of.
-        return GlassEffectContainer(spacing: metrics.scaled(BarMotion.blend)) {
+        return GlassGroup(spacing: metrics.scaled(BarMotion.blend)) {
             ZStack(alignment: .topLeading) {
                 capsule.fill(.clear)
                     .frame(width: geometry.capsuleWidth(revealed: revealed))
                     .frame(maxHeight: .infinity)
-                    .glassEffect(.regular, in: capsule)
+                    .glassSurface(in: capsule, over: .desktop)
                     .animation(
                         reduceMotion ? nil : BarMotion.capsule.delay(BarMotion.revealDelay),
                         value: revealed)
@@ -106,9 +106,10 @@ struct CompactBar: View {
         .accessibilityLabel(command.name)
         .accessibilityAddTraits(selection == command ? [.isSelected] : [])
         .accessibilityHidden(!revealed)
-        .glassEffect(
-            .regular.tint(selection == command ? Theme.Colors.compactShortcutSelectionTint : nil)
-                .interactive(), in: .circle
+        .glassSurface(
+            in: .circle, over: .desktop,
+            tint: selection == command ? Theme.Colors.compactShortcutSelectionTint : nil,
+            isInteractive: true
         )
         .scaleEffect(revealed ? 1 : BarMotion.parkedScale)
         .position(revealed ? geometry.center(of: index) : geometry.parked)
@@ -184,7 +185,7 @@ struct CompactBar: View {
     private func followVisibility() async {
         guard !palette.isVisible else {
             isRevealed = true
-            guard Theme.glassCastsShadow else { return }
+            guard Theme.glassCastsShadow || !Theme.hasLiquidGlass else { return }
             let reveal = BarMotion.revealDelay + BarMotion.stagger * Double(commands.count) + BarMotion.settle
             try? await Task.sleep(for: .seconds(Motion.duration(reveal)))
             guard !Task.isCancelled else { return }

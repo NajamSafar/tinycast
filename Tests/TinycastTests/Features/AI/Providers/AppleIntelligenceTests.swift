@@ -7,7 +7,9 @@ import Testing
 extension AISuite {
     @Suite("Apple Intelligence")
     struct AppleIntelligenceTests {
-        static let unavailable: [AppleIntelligenceStatus] = [.deviceNotEligible, .notEnabled, .modelNotReady]
+        static let unavailable: [AppleIntelligenceStatus] = [
+            .systemTooOld, .deviceNotEligible, .notEnabled, .modelNotReady
+        ]
 
         static let context = LanguageModelSession.GenerationError.Context(
             debugDescription: "internal-detail-42")
@@ -35,6 +37,7 @@ extension AISuite {
         @Test func supportIsWhatAChangeInSystemSettingsCouldFix() {
             #expect(
                 !AppleIntelligenceStatus.deviceNotEligible.isSupported, "ineligible hardware is unsupported")
+            #expect(!AppleIntelligenceStatus.systemTooOld.isSupported, "an older macOS is unsupported")
             #expect(
                 AppleIntelligenceStatus.notEnabled.isSupported
                     && AppleIntelligenceStatus.modelNotReady.isSupported,

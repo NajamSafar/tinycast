@@ -3,20 +3,23 @@ import Foundation
 /// AppleIntelligenceProvider maps availability here to keep FoundationModels out of the model.
 enum AppleIntelligenceStatus: Equatable, Sendable {
     case available
+    case systemTooOld
     case deviceNotEligible
     case notEnabled
     case modelNotReady
 
     var isAvailable: Bool { self == .available }
 
-    /// False only when the hardware rules it out, so System Settings has nothing to offer.
-    var isSupported: Bool { self != .deviceNotEligible }
+    /// False when the hardware or macOS rules it out, so System Settings has nothing to offer.
+    var isSupported: Bool { self != .deviceNotEligible && self != .systemTooOld }
 
     /// `nil` while the model can run, so a caller can treat it as the whole failure condition.
     var message: String? {
         switch self {
         case .available:
             return nil
+        case .systemTooOld:
+            return String(localized: "Apple Intelligence requires macOS 26 or later.")
         case .deviceNotEligible:
             return String(localized: "This Mac does not support Apple Intelligence.")
         case .notEnabled:

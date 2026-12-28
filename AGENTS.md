@@ -1,8 +1,8 @@
 # Tinycast
 
 Tinycast is a native macOS menu-bar launcher built with SwiftUI and AppKit. It runs as an accessory
-with no Dock icon and has no third-party dependencies. It supports macOS 26 and later and requires
-Swift 6 with complete strict concurrency checking.
+with no Dock icon and has no third-party dependencies. This branch supports macOS
+15.4 and later (see [macOS 15](docs/macos-15.md)) and requires Swift 6 with complete strict concurrency checking.
 
 ## Working in this checkout
 
@@ -17,10 +17,11 @@ Keep the change focused on the requested behavior.
 | Views, appearance or icons                                             | [UI](docs/ui.md)                              |
 | Building, running or generating data                                   | [Development](docs/development.md)            |
 | Tests and verification                                                 | [Testing](docs/testing.md#definition-of-done) |
+| macOS 15 support                                                       | [macOS 15](docs/macos-15.md)                  |
 | Packaging or shipping                                                  | [Release](docs/release.md)                    |
 
 Strongly prefer modern Apple APIs, including macOS 27 APIs where they improve the implementation.
-Preserve macOS 26 support and check availability against the SDKs used locally and in CI.
+Preserve macOS 15.4 support and check availability against the SDKs used locally and in CI.
 Treat deprecated APIs as defects unless a supported system still needs them. Delete obsolete
 wrappers and avoid speculative compatibility layers. See [platform choices](docs/standards.md#posture).
 

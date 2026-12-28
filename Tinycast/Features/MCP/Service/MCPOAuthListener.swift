@@ -1,5 +1,4 @@
 import Foundation
-import Network
 
 @MainActor
 final class MCPOAuthListener {
@@ -16,10 +15,7 @@ final class MCPOAuthListener {
         state: String, issuer: String, requiresIssuer: Bool, timeout: Duration = .seconds(300)
     ) async throws {
         guard result == nil else { throw CancellationError() }
-        let listener = try NetworkListener(
-            using: .parameters { TCP() }
-                .localEndpoint(.hostPort(host: .ipv4(.loopback), port: 4962)))
-        listener.newConnectionLimit = 16
+        let listener = try LoopbackListener(port: 4962)
         try await withTaskCancellationHandler {
             try Task.checkCancellation()
             try await withCheckedThrowingContinuation { continuation in
@@ -77,31 +73,30 @@ final class MCPOAuthListener {
     }
 
     private func run(
-        _ listener: NetworkListener<TCP>, state: String, issuer: String, requiresIssuer: Bool
+        _ listener: LoopbackListener, state: String, issuer: String, requiresIssuer: Bool
     ) async throws {
-        try await listener.onStateUpdate { [weak self] _, status in
+        try await listener.run { [weak self] status in
             switch status {
             case .ready:
                 self?.ready?.resume()
                 self?.ready = nil
-            case .waiting, .failed:
+            case .unavailable:
                 self?.finish(.failure(MCPOAuth.Failure.listenerUnavailable))
-            default: break
             }
-        }.run { [weak self] connection in
+        } handler: { [weak self] connection in
             await self?.receive(connection, state: state, issuer: issuer, requiresIssuer: requiresIssuer)
         }
     }
 
     private func read(
-        _ connection: NetworkConnection<TCP>, state: String, issuer: String, requiresIssuer: Bool
+        _ connection: LoopbackConnection, state: String, issuer: String, requiresIssuer: Bool
     ) async throws {
         var bytes = Data()
         while bytes.count < 8192 {
-            let message = try await connection.receive(atLeast: 1, atMost: 8192 - bytes.count)
+            let message = try await connection.receive(atMost: 8192 - bytes.count)
             bytes.append(message.content)
             if bytes.range(of: Data("\r\n\r\n".utf8)) != nil { break }
-            if message.metadata.endOfStream { return }
+            if message.endOfStream { return }
         }
         guard !accepted else { return }
         guard let request = String(bytes: bytes, encoding: .utf8), request.contains("\r\n\r\n") else {
@@ -131,7 +126,7 @@ final class MCPOAuthListener {
             + "Connection: close\r\nContent-Length: \(page.utf8.count)\r\n\r\n\(page)"
         if outcome != nil { self.accepted = true }
         do {
-            try await connection.send(Data(response.utf8), endOfStream: true)
+            try await connection.finish(sending: Data(response.utf8))
         } catch {
             if let outcome { self.finish(outcome) }
             throw error
@@ -140,7 +135,7 @@ final class MCPOAuthListener {
     }
 
     private func receive(
-        _ connection: NetworkConnection<TCP>, state: String, issuer: String, requiresIssuer: Bool
+        _ connection: LoopbackConnection, state: String, issuer: String, requiresIssuer: Bool
     ) async {
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in

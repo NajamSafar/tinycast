@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "TinycastWorkspace",
     defaultLocalization: "en",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS("15.4")],
     products: [
         .library(name: "FileIndexing", targets: ["FileIndexing"]),
         .library(name: "DictationCore", targets: ["DictationCore"]),

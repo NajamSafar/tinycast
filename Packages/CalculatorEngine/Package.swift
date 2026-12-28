@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "CalculatorEngine",
     defaultLocalization: "en",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS("15.4")],
     products: [
         .library(name: "CalculatorEngine", targets: ["CalculatorEngine"])
     ],

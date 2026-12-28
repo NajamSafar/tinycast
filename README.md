@@ -35,6 +35,12 @@ Built with SwiftUI and AppKit. No dependencies, no Electron, no telemetry.
 
 For anything private, feel free to email [hello@tinycast.dev](mailto:hello@tinycast.dev).
 
+## macOS 15
+
+This is an unofficial build of [Tinycast](https://github.com/abue-ammar/tinycast) for macOS 15.4 and
+later on Apple silicon. What differs, and how to install it, is in [macOS 15](docs/macos-15.md). The
+install steps below are for the official app, which needs macOS 26.
+
 ## Install
 
 On an Apple silicon Mac with macOS 26 or newer:

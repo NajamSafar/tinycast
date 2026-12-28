@@ -1,5 +1,4 @@
 import Foundation
-import Network
 
 @MainActor
 @Observable
@@ -31,28 +30,22 @@ final class OpenCodeMCPBridge {
     isolated deinit { task?.cancel() }
 
     func start() async throws -> String {
-        let listener = try NetworkListener(
-            using: .parameters { TCP() }
-                .localEndpoint(.hostPort(host: .ipv4(.loopback), port: .any)))
-        listener.newConnectionLimit = 16
+        let listener = try LoopbackListener(port: 0)
         let port = try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
                 ready = continuation
                 task = Task { [weak self] in
                     do {
-                        try await listener.onStateUpdate { [weak self] listener, state in
+                        try await listener.run { [weak self] state in
                             switch state {
-                            case .ready:
-                                guard let port = listener.port?.rawValue else { return }
+                            case .ready(let port):
                                 self?.ready?.resume(returning: port)
                                 self?.ready = nil
-                            case .waiting, .failed:
+                            case .unavailable:
                                 self?.fail(URLError(.cannotConnectToHost))
-                            default: break
                             }
-                        }.run { [weak self] connection in
-                            defer { listener.newConnectionLimit += 1 }
+                        } handler: { [weak self] connection in
                             await self?.receive(connection)
                         }
                     } catch {
@@ -88,7 +81,7 @@ final class OpenCodeMCPBridge {
         failure(error.localizedDescription)
     }
 
-    private func receive(_ connection: NetworkConnection<TCP>) async {
+    private func receive(_ connection: LoopbackConnection) async {
         do {
             let body = try await withThrowingTaskGroup(of: Data.self) { group in
                 group.addTask { [weak self] in
@@ -118,12 +111,12 @@ final class OpenCodeMCPBridge {
         let status: String
     }
 
-    private func read(_ connection: NetworkConnection<TCP>) async throws -> Data {
+    private func read(_ connection: LoopbackConnection) async throws -> Data {
         var bytes = Data()
         var bodyStart: Int?
         var length = 0
         while true {
-            let message = try await connection.receive(atLeast: 1, atMost: 8192)
+            let message = try await connection.receive(atMost: 8192)
             bytes.append(message.content)
             if bodyStart == nil {
                 if let separator = bytes.range(of: Data("\r\n\r\n".utf8)) {
@@ -162,7 +155,7 @@ final class OpenCodeMCPBridge {
             if let bodyStart, bytes.count >= bodyStart + length {
                 return Data(bytes[bodyStart..<(bodyStart + length)])
             }
-            if message.metadata.endOfStream { throw HTTPFailure(status: "400 Bad Request") }
+            if message.endOfStream { throw HTTPFailure(status: "400 Bad Request") }
         }
     }
 
@@ -264,7 +257,7 @@ final class OpenCodeMCPBridge {
     }
 
     private func send(
-        _ connection: NetworkConnection<TCP>, status: String, body: Data?
+        _ connection: LoopbackConnection, status: String, body: Data?
     ) async throws {
         let body = body ?? Data()
         var response = Data(
@@ -272,6 +265,6 @@ final class OpenCodeMCPBridge {
                 + "Cache-Control: no-store\r\nConnection: close\r\n"
                 + "Content-Length: \(body.count)\r\n\r\n").utf8)
         response.append(body)
-        try await connection.send(response, endOfStream: true)
+        try await connection.finish(sending: response)
     }
 }

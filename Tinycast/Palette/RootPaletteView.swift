@@ -369,7 +369,7 @@ struct RootPaletteView: View {
                 .background(bareWindow ? .clear : Theme.Colors.panelScrim)
                 // Square, as rounded glass feathers its edge; the clip alone cuts a crisp corner.
                 .background {
-                    Color.clear.glassEffect(bareWindow ? .identity : .regular, in: Rectangle())
+                    Color.clear.glassSurface(in: Rectangle(), over: .desktop, isVisible: !bareWindow)
                 }
                 .overlay {
                     Theme.Colors.dialogDimming

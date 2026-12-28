@@ -6,10 +6,10 @@ affected behavior, tests and supported platforms before changing either.
 
 ## Posture
 
-Tinycast supports macOS 26 and later, with macOS 27 strongly preferred. Use Swift 6 with complete
+This branch supports macOS 15.4 and later, with macOS 27 strongly preferred. Use Swift 6 with complete
 strict concurrency checking. Prefer modern Apple APIs such as Observation and `SMAppService`.
 Check the SDK and compiler used locally and in CI. Guard newer APIs where necessary to keep
-macOS 26 working.
+macOS 15.4 working. See [macOS 15](macos-15.md).
 
 Treat deprecated APIs as defects. Replace them in the code you touch when the successor supports
 the required behavior. Keep an older call only where a supported system still needs it. Delete

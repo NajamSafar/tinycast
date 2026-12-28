@@ -5,6 +5,7 @@ import Translation
 /// `TranslationError` is macOS 26.4 against a 26.0 floor, so failures stay plain `Error` here.
 enum TextTranslator {
     enum Failure: LocalizedError, Equatable {
+        case systemTooOld
         case undetectableSource
         case unsupported
         case notInstalled(language: String)
@@ -12,6 +13,8 @@ enum TextTranslator {
 
         var errorDescription: String? {
             switch self {
+            case .systemTooOld:
+                return String(localized: "Translation requires macOS 26 or later.")
             case .undetectableSource:
                 return String(localized: "The language of the selected text could not be identified.")
             case .unsupported:
@@ -22,6 +25,12 @@ enum TextTranslator {
                 return String(localized: "The text could not be translated.")
             }
         }
+    }
+
+    /// macOS 15 only opens a session from a SwiftUI view, so Translate is hidden there.
+    static var isAvailable: Bool {
+        if #available(macOS 26, *) { return true }
+        return false
     }
 
     private static let readerLanguageOdds = 20.0
@@ -44,6 +53,7 @@ enum TextTranslator {
 
     /// Installed pairs only: a missing language is downloaded in System Settings, never from here.
     static func translate(_ text: String, to target: Locale.Language) async throws -> String {
+        guard isAvailable else { throw Failure.systemTooOld }
         guard let source = sourceLanguage(of: text) else { throw Failure.undetectableSource }
         guard !isSameLanguage(source, target) else { return text }
         let availability = LanguageAvailability()
@@ -74,6 +84,7 @@ enum TextTranslator {
     private static func translate(
         _ text: String, from source: Locale.Language, to target: Locale.Language
     ) async throws -> String {
+        guard #available(macOS 26, *) else { throw Failure.systemTooOld }
         do {
             let session = TranslationSession(installedSource: source, target: target)
             return try await session.translate(text).targetText

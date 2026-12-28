@@ -5,7 +5,13 @@ enum Theme {
     /// macOS 26 glass casts its own shadow; on 27 bare glass has none and needs the window's.
     static var glassCastsShadow: Bool {
         if #available(macOS 27, *) { return false }
-        return true
+        return hasLiquidGlass
+    }
+
+    /// False on macOS 15, where materials stand in and never redraw the window's shadow themselves.
+    static var hasLiquidGlass: Bool {
+        if #available(macOS 26, *) { return true }
+        return false
     }
 
     enum Spacing {
@@ -804,11 +810,5 @@ enum Theme {
         NSColor(
             srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
             blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-    }
-}
-
-extension View {
-    func frosted(in shape: some Shape) -> some View {
-        glassEffect(.regular.interactive(), in: shape)
     }
 }

@@ -72,7 +72,7 @@ struct DialogView: View {
         .padding(metrics.spacing.dialogInset)
         .frame(width: width, alignment: .leading)
         .background(Theme.Colors.panelScrim, in: shape)
-        .background { Color.clear.glassEffect(.regular, in: shape) }
+        .background { Color.clear.glassSurface(in: shape, over: .desktop) }
     }
 
     @ViewBuilder private var actions: some View {

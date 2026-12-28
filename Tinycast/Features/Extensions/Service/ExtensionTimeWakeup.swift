@@ -5,9 +5,9 @@ final class ExtensionTimeWakeup {
     private let now: () -> Date
     private let fire: () -> Void
     private var timer: Timer?
-    private var wake: NotificationCenter.ObservationToken?
-    private var clockChange: NotificationCenter.ObservationToken?
-    private var zoneChange: NotificationCenter.ObservationToken?
+    private var wake: NotificationToken?
+    private var clockChange: NotificationToken?
+    private var zoneChange: NotificationToken?
 
     init(now: @escaping () -> Date, fire: @escaping () -> Void) {
         self.now = now
@@ -35,24 +35,21 @@ final class ExtensionTimeWakeup {
             self.timer = timer
         }
         guard wake == nil else { return }
-        let workspace = NSWorkspace.shared
-        wake = workspace.notificationCenter.addObserver(of: workspace, for: .didWake) { [weak self] _ in
-            self?.fire()
+        wake = observe(NSWorkspace.didWakeNotification, on: NSWorkspace.shared.notificationCenter)
+        clockChange = observe(.NSSystemClockDidChange, on: .default)
+        zoneChange = observe(.NSSystemTimeZoneDidChange, on: .default)
+    }
+
+    private func observe(_ name: Notification.Name, on center: NotificationCenter) -> NotificationToken {
+        let observer = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.fire() }
         }
-        clockChange = NotificationCenter.default.addObserver(
-            of: Date.self, for: .systemClockDidChange
-        ) { [weak self] _ in self?.fire() }
-        zoneChange = NotificationCenter.default.addObserver(
-            of: TimeZone.self, for: .systemTimeZoneDidChange
-        ) { [weak self] _ in self?.fire() }
+        return NotificationToken(observer, center: center)
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
-        if let wake { NSWorkspace.shared.notificationCenter.removeObserver(wake) }
-        if let clockChange { NotificationCenter.default.removeObserver(clockChange) }
-        if let zoneChange { NotificationCenter.default.removeObserver(zoneChange) }
         wake = nil
         clockChange = nil
         zoneChange = nil

@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "SyntaxHighlighting",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS("15.4")],
     products: [
         .library(name: "SyntaxHighlighting", targets: ["SyntaxHighlighting"])
     ],

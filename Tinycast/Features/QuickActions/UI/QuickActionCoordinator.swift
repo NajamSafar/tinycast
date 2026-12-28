@@ -31,6 +31,7 @@ final class QuickActionCoordinator {
     private unowned let core: AppCore
 
     private static let launcherCommands = Set(BuiltInQuickAction.allCases.map(CommandID.init))
+    private static let unavailableCommands: Set<CommandID> = TextTranslator.isAvailable ? [] : [.translate]
 
     /// One at a time: two runs race for one selection, and the second overwrites the first's work.
     @ObservationIgnored private var running: Task<Void, Never>?
@@ -60,7 +61,9 @@ final class QuickActionCoordinator {
     }
 
     func applyEnabled() {
-        appIndex.setCommandsVisible(Self.launcherCommands, settings.quickActionsEnabled)
+        appIndex.setCommandsVisible(
+            Self.launcherCommands.subtracting(Self.unavailableCommands), settings.quickActionsEnabled)
+        appIndex.setCommandsVisible(Self.unavailableCommands, false)
         applyCustomQuickActionsPresence()
         guard settings.quickActionsEnabled else {
             cancel()
