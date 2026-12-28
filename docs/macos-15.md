@@ -33,5 +33,8 @@ Xcode 27 is still required. It only lowers the deployment target.
 `.github/workflows/macos-15.yml` builds each push to the `macos-15` branch, checks the 15.4 floor,
 packages a DMG and launches the app on a macOS 15 runner.
 
+Compiling is not proof that the app starts. The SDK can mark a symbol as available on a macOS that
+never shipped it, and one such import stops the launch. `Scripts/check-imports.py` lists them all.
+
 Test targets keep a macOS 26 floor in the Xcode project because the suites use newer APIs. Run them
 with `xcodebuild test`. `swift test` applies one floor to every target, so it does not build here.

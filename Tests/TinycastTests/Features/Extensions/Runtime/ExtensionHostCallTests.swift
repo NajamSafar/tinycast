@@ -271,8 +271,7 @@ extension ExtensionsSuite.Runtime {
                 Issue.record("A cancelled change cannot report success"); return
             }
             #expect(
-                ExtensionAudioOutput.failure(AudioHardwareError(kAudioDevicePermissionsError))
-                    == .permissionOff)
+                ExtensionAudioOutput.failure(kAudioDevicePermissionsError) == .permissionOff)
         }
 
         @Test func sampledColorsAreRoundedInSRGB() {

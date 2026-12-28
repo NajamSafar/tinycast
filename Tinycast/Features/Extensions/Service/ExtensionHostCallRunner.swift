@@ -1,5 +1,4 @@
 import AppKit
-import CoreAudio
 import UserNotifications
 
 /// What an extension asks the main app to do, checked against Tinycast's permissions each time.
@@ -463,8 +462,6 @@ struct ExtensionHostCallRunner {
                 return cancellation
             } catch let error as ExtensionWire.HostCallError {
                 return .failure(error)
-            } catch let error as AudioHardwareError {
-                return .failure(ExtensionAudioOutput.failure(error))
             } catch {
                 return .failure(.failure(message: "Tinycast could not complete the request."))
             }
